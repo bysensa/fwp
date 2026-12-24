@@ -1,0 +1,13 @@
+name: fwp_example
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+dev_dependencies:
+  fwp:
+    path: ..
+flutter:
+  uses-material-design: true
