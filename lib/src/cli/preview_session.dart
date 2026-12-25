@@ -6,6 +6,7 @@ import 'package:watcher/watcher.dart';
 
 import 'analysis_server.dart';
 import 'code_generator.dart';
+import 'editor_server.dart';
 import 'flutter_runner.dart';
 
 final class PreviewSession {
@@ -16,11 +17,23 @@ final class PreviewSession {
   final _generator = CodeGenerator();
   final _subscriptions = <StreamSubscription<dynamic>>[];
   AnalysisServer? _server;
+  Future<EditorServer>? _editor;
   FlutterRunner? _runner;
   Timer? _timer;
   bool _dirty = false;
   bool _dependenciesChanged = false;
   Future<void>? _refreshing;
+
+  Future<Map<String, String>> _connectEditor(Uri origin) async {
+    late final EditorServer editor;
+    try {
+      editor = await (_editor ??= EditorServer.start(root));
+    } catch (_) {
+      _editor = null;
+      rethrow;
+    }
+    return editor.connect(origin);
+  }
 
   void _finish(int code) {
     if (!_done.isCompleted) _done.complete(code);
@@ -70,6 +83,9 @@ final class PreviewSession {
         !uri.path.startsWith(root.absolute.uri.resolve('lib/').path)) {
       return;
     }
+    if (!_dependenciesChanged && _editor != null) {
+      unawaited(_editor!.then((editor) => editor.onFileChanged(uri)));
+    }
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 220), refresh);
   }
@@ -116,7 +132,10 @@ final class PreviewSession {
           );
         }
         if (_runner == null) {
-          final runner = _runner = await FlutterRunner.start(root);
+          final runner = _runner = await FlutterRunner.start(
+            root,
+            connectEditor: _connectEditor,
+          );
           unawaited(
             runner.exitCode.then((code) {
               if (_runner != runner || _done.isCompleted) return;
@@ -167,5 +186,7 @@ final class PreviewSession {
     }
     await _refreshing;
     await _stopProcesses();
+    final editor = await _editor;
+    await editor?.dispose();
   }
 }

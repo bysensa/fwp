@@ -7,7 +7,8 @@ import '../preview_entry.dart';
 import 'theme.dart';
 
 class PreviewTree extends StatefulWidget {
-  const PreviewTree({super.key, required this.controller});
+  const PreviewTree({super.key, required this.controller, this.onSelected});
+  final ValueChanged<PreviewEntry>? onSelected;
   final PreviewController controller;
 
   @override
@@ -38,13 +39,16 @@ class PreviewTreeState extends State<PreviewTree> {
     super.dispose();
   }
 
+  void _select(PreviewEntry entry) {
+    widget.controller.select(entry.id);
+    widget.onSelected?.call(entry);
+  }
+
   void _step(int delta) {
     final entries = widget.controller.filteredEntries;
     if (entries.isEmpty) return;
     final index = entries.indexOf(widget.controller.selected!);
-    widget.controller.select(
-      entries[(index + delta).clamp(0, entries.length - 1)].id,
-    );
+    _select(entries[(index + delta).clamp(0, entries.length - 1)]);
   }
 
   void _reveal(int index) {
@@ -256,7 +260,7 @@ class PreviewTreeState extends State<PreviewTree> {
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () {
-            widget.controller.select(entry.id);
+            _select(entry);
             final scaffold = Scaffold.maybeOf(context);
             if (scaffold?.isDrawerOpen ?? false) scaffold!.closeDrawer();
           },

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-origin="{{PARENT}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FWP · Dart editor</title>
+    <link rel="stylesheet" href="/editor.css" />
+    <script type="module" src="/editor.js"></script>
+  </head>
+  <body>
+    <header>
+      <div id="tabs" role="tablist" aria-label="Open files"></div>
+      <button id="save" title="Save (⌘S / Ctrl+S)" aria-label="Save" disabled>
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        >
+          <path d="M4 3h12l5 5v13H3V3zM7 3v6h9V3M7 21v-8h10v8" />
+        </svg>
+      </button>
+    </header>
+    <div id="offline" hidden><span>Lost editor connection</span><button>Reconnect</button></div>
+    <div id="conflict" hidden>
+      <span>Changed on disk</span>
+      <button id="reload">Reload from disk</button>
+      <button id="overwrite">Overwrite…</button>
+    </div>
+    <main>
+      <div id="editor"></div>
+      <div id="empty">Starting Dart language server…</div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <footer>
+      <span id="path"></span>
+      <span id="access"></span>
+      <button id="issues" title="Next problem (F8)"></button>
+      <span id="cursor"></span>
+      <span>Dart</span>
+    </footer>
+    <dialog>
+      <form method="dialog">
+        <strong id="question"></strong>
+        <div>
+          <button value="cancel">Cancel</button>
+          <button value="discard">Discard</button>
+          <button value="confirm">Save</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../inspector_connection.dart';
 import '../preview_controller.dart';
+import '../preview_entry.dart';
 import '../preview_surface.dart';
+import 'editor_canvas.dart';
 import 'preview_canvas.dart';
 import 'preview_inspector.dart';
 import 'preview_tree.dart';
@@ -29,8 +31,33 @@ class _WorkspaceState extends State<Workspace> {
   double _left = 260;
   double _right = 420;
   bool _inspecting = false;
+  bool _editing = false;
+  PreviewEntry? _editorSource;
+  int _editorRequest = 0;
   ThemeMode _theme = ThemeMode.system;
   PreviewController get _c => widget.controller;
+  bool get _showInspector => _inspecting && !_editing;
+
+  void _toggleEditor(bool value) {
+    if (value) exitWidgetSelection();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _editing = value;
+      if (value &&
+          (_editorRequest == 0 || _editorSource?.id != _c.selected?.id)) {
+        _editorSource = _c.selected;
+        _editorRequest++;
+      }
+    });
+  }
+
+  void _selected(PreviewEntry entry) {
+    if (!_editing) return;
+    setState(() {
+      _editorSource = entry;
+      _editorRequest++;
+    });
+  }
 
   @override
   void initState() {
@@ -41,7 +68,7 @@ class _WorkspaceState extends State<Workspace> {
   void _beginPick() {
     // An earlier tree selection must not keep the overlay over the canvas.
     if (_picking.value &&
-        _inspecting &&
+        _showInspector &&
         MediaQuery.sizeOf(context).width < _overlayThreshold) {
       _selection.clear();
     }
@@ -70,7 +97,10 @@ class _WorkspaceState extends State<Workspace> {
     final left = _left
         .clamp(
           210.0,
-          math.max(210.0, box.maxWidth - (overlay || !_inspecting ? 380 : 660)),
+          math.max(
+            210.0,
+            box.maxWidth - (overlay || !_showInspector ? 380 : 660),
+          ),
         )
         .toDouble();
     final right = overlay
@@ -127,7 +157,7 @@ class _WorkspaceState extends State<Workspace> {
         ),
         const Divider(),
         Expanded(
-          child: PreviewTree(key: _tree, controller: _c),
+          child: PreviewTree(key: _tree, controller: _c, onSelected: _selected),
         ),
       ],
     );
@@ -150,7 +180,7 @@ class _WorkspaceState extends State<Workspace> {
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (_picking.value) {
             exitWidgetSelection();
-          } else if (_inspecting) {
+          } else if (_showInspector) {
             setState(() => _inspecting = false);
           }
         },
@@ -179,11 +209,29 @@ class _WorkspaceState extends State<Workspace> {
                                 child: _header(context, wide),
                               ),
                               const Divider(),
-                              Expanded(child: PreviewCanvas(controller: _c)),
+                              Expanded(
+                                child: IndexedStack(
+                                  index: _editing ? 1 : 0,
+                                  sizing: StackFit.expand,
+                                  children: [
+                                    ExcludeFocus(
+                                      excluding: _editing,
+                                      child: PreviewCanvas(controller: _c),
+                                    ),
+                                    if (_editorRequest > 0)
+                                      EditorCanvas(
+                                        entry: _editorSource,
+                                        request: _editorRequest,
+                                        visible: _editing,
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                        if (_inspecting && !overlay) SizedBox(width: right + 1),
+                        if (_showInspector && !overlay)
+                          SizedBox(width: right + 1),
                       ],
                     ),
                     if (wide)
@@ -191,7 +239,7 @@ class _WorkspaceState extends State<Workspace> {
                         left - 3,
                         (dx) => setState(() => _left = left + dx),
                       ),
-                    if (_inspecting) ...[
+                    if (_showInspector) ...[
                       Positioned(
                         key: const ValueKey('inspector'),
                         right: 0,
@@ -217,8 +265,10 @@ class _WorkspaceState extends State<Workspace> {
                   ],
                 ),
               ),
-              const Divider(),
-              SizedBox(height: 34, child: _footer(context, wide)),
+              if (!_editing) ...[
+                const Divider(),
+                SizedBox(height: 34, child: _footer(context, wide)),
+              ],
             ],
           ),
         ),
@@ -304,7 +354,7 @@ class _WorkspaceState extends State<Workspace> {
           Expanded(
             child: Row(
               children: [
-                if (current != null) ...[
+                if (wide && current != null) ...[
                   Flexible(
                     child: Text(
                       current.group,
@@ -335,20 +385,51 @@ class _WorkspaceState extends State<Workspace> {
               ],
             ),
           ),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: _inspecting
-                  ? colors.primary
-                  : colors.onSurfaceVariant,
-              backgroundColor: _inspecting ? colors.primaryContainer : null,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(7),
+          const SizedBox(width: 4),
+          if (wide && !_showInspector)
+            Text(
+              'Preview',
+              style: TextStyle(
+                fontSize: 12,
+                color: !_editing ? colors.primary : colors.onSurfaceVariant,
               ),
             ),
-            onPressed: () => setState(() => _inspecting = !_inspecting),
-            icon: const Icon(Icons.view_sidebar_outlined, size: 18),
-            label: const Text('Inspector', style: TextStyle(fontSize: 13)),
+          Tooltip(
+            message: _editing ? 'Show preview' : 'Edit Dart code',
+            child: Switch(
+              value: _editing,
+              onChanged: _toggleEditor,
+              thumbIcon: WidgetStatePropertyAll(
+                Icon(
+                  _editing ? Icons.code : Icons.visibility_outlined,
+                  size: 16,
+                ),
+              ),
+            ),
           ),
+          Text(
+            'Code',
+            style: TextStyle(
+              fontSize: 12,
+              color: _editing ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 10),
+          if (!_editing)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: _inspecting
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+                backgroundColor: _inspecting ? colors.primaryContainer : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(7),
+                ),
+              ),
+              onPressed: () => setState(() => _inspecting = !_inspecting),
+              icon: const Icon(Icons.view_sidebar_outlined, size: 18),
+              label: const Text('Inspector', style: TextStyle(fontSize: 13)),
+            ),
           const SizedBox(width: 12),
         ],
       );

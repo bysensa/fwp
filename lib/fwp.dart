@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import 'src/editor_connection.dart';
 import 'src/inspector_connection.dart';
 import 'src/preview_controller.dart';
 import 'src/preview_entry.dart';
@@ -14,6 +15,7 @@ void runPreviewer(List<PreviewEntry> Function() catalog) {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.debugExcludeRootWidgetInspector = true;
   registerInspectorConnection();
+  registerEditorConnection();
   runWidget(
     DisableWidgetInspectorScope(
       child: binding.wrapWithDefaultView(_PreviewApp(catalog)),

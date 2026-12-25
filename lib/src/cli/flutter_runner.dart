@@ -17,7 +17,7 @@ Uri buildInspectorUri(Uri devToolsUri, Uri vmServiceUri) => devToolsUri.replace(
 
 /// A single Chrome debug session controlled through Flutter's daemon protocol.
 final class FlutterRunner {
-  FlutterRunner._(this._process) {
+  FlutterRunner._(this._process, this._connectEditor) {
     _process.stderr
         .transform(utf8.decoder)
         .transform(const LineSplitter())
@@ -39,6 +39,10 @@ final class FlutterRunner {
   }
 
   final Process _process;
+  final Future<Map<String, String>> Function(Uri) _connectEditor;
+  Uri? _appUri;
+  bool _editorRequested = false;
+
   final _started = Completer<bool>();
   final _pending = <int, Completer<Map<String, dynamic>>>{};
   String? _appId;
@@ -50,7 +54,10 @@ final class FlutterRunner {
   bool get compileFailed => _compileFailed;
   Future<int> get exitCode => _process.exitCode;
 
-  static Future<FlutterRunner> start(Directory root) async {
+  static Future<FlutterRunner> start(
+    Directory root, {
+    required Future<Map<String, String>> Function(Uri) connectEditor,
+  }) async {
     final process = await Process.start(
       'flutter',
       [
@@ -68,10 +75,15 @@ final class FlutterRunner {
       workingDirectory: root.path,
       runInShell: Platform.isWindows,
     );
-    return FlutterRunner._(process);
+    return FlutterRunner._(process, connectEditor);
   }
 
   void _log(String line, {bool error = false}) {
+    if (line.trim() == 'FWP: request editor connection') {
+      _editorRequested = true;
+      unawaited(_sendEditorConnection());
+      return;
+    }
     if (line.trim() == 'FWP: request inspector connection') {
       unawaited(_connectInspector());
       return;
@@ -111,6 +123,8 @@ final class FlutterRunner {
           unawaited(_connectInspector());
           stdout.writeln('FWP ready. Watching for changes (Ctrl+C to stop).');
         case 'app.webLaunchUrl':
+          _appUri = Uri.tryParse(params['url']);
+          unawaited(_sendEditorConnection());
           stdout.writeln('Preview server: ${params['url']}');
         case 'app.log':
           _log(params['log'], error: params['error'] == true);
@@ -123,6 +137,21 @@ final class FlutterRunner {
         case null:
           _pending.remove(message['id'])?.complete(message);
       }
+    }
+  }
+
+  Future<void> _sendEditorConnection() async {
+    final app = _appUri;
+    if (!_editorRequested || app == null || _stopping) return;
+    _editorRequested = false;
+    try {
+      final params = await _connectEditor(app);
+      await _send('app.callServiceExtension', {
+        'methodName': 'ext.fwp.setEditorConnection',
+        'params': params,
+      });
+    } catch (_) {
+      stderr.writeln('Could not connect editor. Retry from Code.');
     }
   }
 
