@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'lsp_connection.dart';
@@ -10,6 +11,11 @@ final class AnalysisServer {
   final Uri _lib;
   final _errors = <Uri, String>{};
 
+  // Dart 3.13 reports analysis cycles through $/analyzerStatus. Start waiting
+  // before initialization so an early idle notification cannot be lost.
+  // Null selects the explicit completion request on newer servers.
+  Completer<bool>? _analysis = Completer<bool>();
+
   static Future<AnalysisServer> start(Directory root) async {
     final connection = await LspConnection.start(root);
     final server = AnalysisServer._(
@@ -17,20 +23,39 @@ final class AnalysisServer {
       root.absolute.uri.resolve('lib/'),
     );
     connection.onNotification = (method, params) {
-      if (method == 'textDocument/publishDiagnostics')
-        server._diagnostics(params);
+      switch (method) {
+        case 'textDocument/publishDiagnostics':
+          server._diagnostics(params);
+        case r'$/analyzerStatus':
+          server._onAnalysisStatus(params['isAnalyzing']);
+      }
     };
     try {
       final capabilities = await connection.initialize(root, {});
-      if (capabilities['experimental']?['workspaceAnalysisComplete'] == null) {
-        throw UnsupportedError(
-          'FWP requires the Dart SDK bundled with Flutter 3.50 or later.',
+      if (capabilities['experimental']?['workspaceAnalysisComplete'] != null) {
+        server._analysis = null;
+      } else {
+        unawaited(
+          connection.done.then((_) {
+            final analysis = server._analysis!;
+            if (!analysis.isCompleted) analysis.complete(false);
+          }),
         );
       }
       return server;
     } catch (_) {
       await server.dispose();
       rethrow;
+    }
+  }
+
+  void _onAnalysisStatus(bool isAnalyzing) {
+    final analysis = _analysis;
+    if (analysis == null) return;
+    if (isAnalyzing) {
+      if (analysis.isCompleted) _analysis = Completer<bool>();
+    } else if (!analysis.isCompleted) {
+      analysis.complete(true);
     }
   }
 
@@ -48,7 +73,12 @@ final class AnalysisServer {
   }
 
   Future<void> waitForAnalysis() async {
-    await _connection.request('dart/workspace/analysis/complete');
+    final analysis = _analysis;
+    if (analysis == null) {
+      await _connection.request('dart/workspace/analysis/complete');
+    } else if (!await analysis.future.timeout(const Duration(seconds: 90))) {
+      throw StateError('Analysis server disconnected.');
+    }
   }
 
   Future<Map<String, dynamic>> getPreviews() async {

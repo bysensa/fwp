@@ -19,6 +19,8 @@ final class LspConnection {
   bool _closed = false;
   bool _disconnected = false;
 
+  Future<void> get done => _listening;
+
   void Function(String method, Map<String, dynamic> params)? onNotification;
   Future<Object?> Function(String method, Map<String, dynamic> params)?
   onRequest;
@@ -140,9 +142,7 @@ final class LspConnection {
           pending.complete(message['result']);
         } else if (error['code'] == -32601) {
           pending.completeError(
-            UnsupportedError(
-              '${error['message']}. Use the Dart SDK from Flutter 3.50 or later.',
-            ),
+            UnsupportedError(error['message'] ?? 'Unsupported LSP method.'),
           );
         } else {
           pending.completeError(

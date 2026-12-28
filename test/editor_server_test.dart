@@ -20,7 +20,7 @@ void main() {
       await file('.dart_tool/package_config.json').parent.create();
       await config.copy(file('.dart_tool/package_config.json').path);
       await file('pubspec.yaml')
-          .writeAsString("name: fwp\nenvironment:\n  sdk: ^3.14.0\n");
+          .writeAsString("name: fwp\nenvironment:\n  sdk: ^3.13.0\n");
       final main = file('lib/app.dart');
       await main.parent.create();
       const source = """import 'package:flutter/widget_previews.dart';

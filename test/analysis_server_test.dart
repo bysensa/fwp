@@ -14,7 +14,7 @@ void main() {
     ).path;
     final lib = await Directory.fromUri(temp.uri.resolve('lib/')).create();
     await File.fromUri(temp.uri.resolve('pubspec.yaml'))
-        .writeAsString('name: fwp\nenvironment:\n  sdk: ^3.14.0\n');
+        .writeAsString('name: fwp\nenvironment:\n  sdk: ^3.13.0\n');
     final local = File.fromUri(
       temp.uri.resolve('.dart_tool/package_config.json'),
     );
@@ -76,7 +76,9 @@ import 'package:fwp/src/cli/analysis_server.dart';
 Future<void> main() async {
   final server = await AnalysisServer.start(Directory.current);
   try {
-    await server.waitForAnalysis();
+    await Future.wait([server.waitForAnalysis(), server.waitForAnalysis()]);
+    // No new file event is required to read an already analyzed workspace.
+    await server.waitForAnalysis().timeout(const Duration(seconds: 10));
     print(jsonEncode(await server.getPreviews()));
   } finally {
     await server.dispose();

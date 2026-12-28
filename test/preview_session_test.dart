@@ -29,7 +29,7 @@ void main() {
       await local('.dart_tool/package_config.json').parent.create();
       await config.copy(local('.dart_tool/package_config.json').path);
       await local('lib/buttons.dart').parent.create();
-      const manifest = 'name: fwp\nenvironment:\n  sdk: ^3.14.0\n';
+      const manifest = 'name: fwp\nenvironment:\n  sdk: ^3.13.0\n';
       await local('pubspec.yaml').writeAsString(manifest);
       await local('.widget_preview/lib/main.dart').parent
           .create(recursive: true);
@@ -140,9 +140,14 @@ Future<void> main(List<String> args) async {
       expect(await catalog.readAsString(), initial);
       const added =
           "$original\n@Preview(name: 'Second')\nWidget next() => const Text('Two');\n";
+      // Rapid saves should only publish the final valid catalog.
+      await source.writeAsString(added.replaceAll('next()', 'temporary()'));
+      await source.writeAsString('$added\nclass Incomplete {\n');
       await source.writeAsString(added);
       await waitFor(out, 'Reloaded previews');
-      expect(await catalog.readAsString(), contains('next()'));
+      final refreshed = await catalog.readAsString();
+      expect(refreshed, contains('next()'));
+      expect(refreshed, isNot(contains('temporary()')));
       await source.writeAsString(original);
       await waitFor(out, 'Reloaded previews');
       expect(await catalog.readAsString(), initial);

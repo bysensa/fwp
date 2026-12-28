@@ -18,7 +18,7 @@ The [example](example/lib/previews.dart) has eight preview declarations that pro
 
 ## Use FWP in your Flutter package
 
-You need Flutter 3.50.0 or later with Dart 3.14.0 or later, Flutter web support, and Chrome. Use `dart` and `flutter` from the same SDK installation. To display Material icons, set `uses-material-design: true` under `flutter` in your app's `pubspec.yaml`.
+You need Flutter 3.47.0 or later with Dart 3.13.0 or later, Flutter web support, and Chrome. Use `dart` and `flutter` from the same SDK installation. To display Material icons, set `uses-material-design: true` under `flutter` in your app's `pubspec.yaml`.
 
 Add FWP to the existing `dev_dependencies` section of your `pubspec.yaml`. This example assumes that your app and FWP are in sibling directories.
 
@@ -48,7 +48,7 @@ flutter pub get
 dart run fwp watch
 ```
 
-If your project has no `web/` directory, Flutter 3.50 may warn that the project is not configured for the web. Flutter uses a default entry page in debug mode. Wait for `FWP ready` in the terminal. You can run the example without adding the web platform to the project.
+If your project has no `web/` directory, Flutter may warn that the project is not configured for the web. Flutter uses a default entry page in debug mode. Wait for `FWP ready` in the terminal. You can run the example without adding the web platform to the project.
 
 ## Workspace controls
 
