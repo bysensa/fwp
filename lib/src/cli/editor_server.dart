@@ -121,8 +121,9 @@ final class EditorServer {
         Future<void> respond() async {
           try {
             final result = await _session.handle(method, message['params']);
-            if (_client == socket)
+            if (_client == socket) {
               socket.add(jsonEncode({'id': message['id'], 'result': result}));
+            }
           } catch (error) {
             if (_client != socket) return;
             socket.add(

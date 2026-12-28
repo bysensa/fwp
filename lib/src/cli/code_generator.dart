@@ -94,8 +94,9 @@ $source];''');
   }
 
   Future<bool> write(File target, String source) async {
-    if (await target.exists() && await target.readAsString() == source)
+    if (await target.exists() && await target.readAsString() == source) {
       return false;
+    }
     await target.parent.create(recursive: true);
     final temp = File('${target.path}.$pid.tmp');
     try {

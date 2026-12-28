@@ -56,7 +56,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
   @override
   Widget build(BuildContext context) {
     final connection = editorConnection.value;
-    if (connection == null)
+    if (connection == null) {
       return Center(
         child: _failed
             ? TextButton.icon(
@@ -69,6 +69,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
               )
             : const Text('Connecting to editor…'),
       );
+    }
     return EditorFrame(
       key: ValueKey(connection),
       connection: connection,

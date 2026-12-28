@@ -1,0 +1,11 @@
+# Pub uses this file in place of .gitignore.
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+pubspec.lock
+.widget_preview/
+doc/api/
+
+# Keep design files and editor build tooling in the development workspace.
+*.fig
+/tool/editor/

@@ -33,8 +33,10 @@ final class EditorSession {
         final uri = Uri.parse(params['uri']);
         final document = _documents[uri];
         if (document == null ||
-            params['version'] != null && params['version'] != document.version)
+            params['version'] != null &&
+                params['version'] != document.version) {
           return;
+        }
         _diagnostics[uri] = params['diagnostics'];
         send?.call('diagnostics', params);
       };
@@ -176,8 +178,9 @@ final class EditorSession {
   EditorDocument _document(Uri uri, [int? version]) {
     final doc = _documents[uri];
     if (doc == null) throw StateError('File is not open.');
-    if (version != null && version != doc.version)
+    if (version != null && version != doc.version) {
       throw StateError('Stale document version.');
+    }
     return doc;
   }
 
@@ -266,11 +269,13 @@ final class EditorSession {
     }
     for (final change in edit['documentChanges'] ?? []) {
       final target = change['textDocument'];
-      if (target == null)
+      if (target == null) {
         throw UnsupportedError('File operations are not supported.');
+      }
       final uri = Uri.parse(target['uri']);
-      if (changes.containsKey(uri))
+      if (changes.containsKey(uri)) {
         throw StateError('Duplicate document edit.');
+      }
       changes[uri] = (
         edits: change['edits'] as List,
         version: target['version'] as int?,
@@ -279,8 +284,9 @@ final class EditorSession {
     final staged = <EditorDocument, String>{};
     for (final item in changes.entries) {
       final uri = item.key;
-      if (!await files.canEdit(uri))
+      if (!await files.canEdit(uri)) {
         throw StateError('Action includes a read-only file.');
+      }
       final doc = _documents[uri] ?? await files.open(uri);
       if (doc.readOnly ||
           doc.conflict ||
@@ -305,8 +311,9 @@ final class EditorSession {
       final int row = p['line'], col = p['character'];
       final start = lines[row];
       final end = row + 1 < lines.length ? lines[row + 1] - 1 : text.length;
-      if (col < 0 || start + col > end)
+      if (col < 0 || start + col > end) {
         throw const FormatException('Invalid edit range.');
+      }
       return start + col;
     }
 
@@ -321,8 +328,9 @@ final class EditorSession {
     final result = StringBuffer();
     int last = 0;
     for (final r in replacements) {
-      if (r.start < last || r.end < r.start)
+      if (r.start < last || r.end < r.start) {
         throw const FormatException('Overlapping edits.');
+      }
       result
         ..write(text.substring(last, r.start))
         ..write(r.text);
@@ -376,8 +384,9 @@ final class EditorSession {
       case 'reload':
       case 'overwrite':
         final disk = await files.open(uri);
-        if (disk.uri != uri || doc.readOnly || disk.readOnly)
+        if (disk.uri != uri || doc.readOnly || disk.readOnly) {
           throw StateError('File ownership changed.');
+        }
         doc.saved = disk.content;
         doc.conflict = false;
         if (method == 'overwrite') {
@@ -419,8 +428,9 @@ final class EditorSession {
       case 'textDocument/hover':
       case 'textDocument/definition':
         params['position'] = p['position'];
-        if (method == 'textDocument/completion')
+        if (method == 'textDocument/completion') {
           params['context'] = p['context'];
+        }
       case 'textDocument/semanticTokens/full':
         break;
       case 'completionItem/resolve':

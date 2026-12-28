@@ -143,10 +143,11 @@ final class PreviewSession {
               if (code != 0 && runner.compileFailed) {
                 stderr.writeln('Build failed. Waiting for changes.');
               } else {
-                if (code != 0)
+                if (code != 0) {
                   stderr.writeln(
                     'Could not launch the preview. Check Flutter Web and Chrome.',
                   );
+                }
                 _finish(code);
               }
             }),

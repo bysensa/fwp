@@ -1,10 +1,46 @@
-# FWP
+# FWP · Flutter widget previews
 
-FWP opens a catalog of Flutter widget previews in Chrome and refreshes it when you save Dart files. You can view one widget or browse the whole catalog, edit Dart code, adjust the preview environment, and inspect the Flutter widget tree in the same window.
+FWP turns Flutter's `@Preview` declarations into a searchable catalog in Chrome. Focus on one widget or scroll through all its variants. Inspect the widget tree, jump to the Dart source in Monaco, and save to see the result with hot reload.
+
+![Boarding pass in the FWP preview canvas with the catalog on the left](screenshots/preview.png)
+
+| Flutter Inspector | Dart editor |
+| --- | --- |
+| ![A row highlighted in the preview with its layout and properties in Flutter Inspector](screenshots/inspector.png) | ![Dart completions in Monaco with a read-only Flutter SDK tab](screenshots/editor.png) |
+
+## Quick start
+
+Use **Flutter 3.47.0 or later** with Dart 3.13.0 or later, Flutter web support, and Chrome. Use `dart` and `flutter` from the same SDK installation. FWP includes Monaco, so you can run it without Node.js.
+
+From the root of your Flutter package, add FWP as a development dependency.
+
+```sh
+flutter pub add dev:fwp
+```
+
+If you already have previews under `lib/`, you can start FWP right away. Otherwise, create `lib/greeting.dart` with this preview.
+
+```dart
+import 'package:flutter/widget_previews.dart';
+import 'package:flutter/widgets.dart';
+
+@Preview(group: 'Labels', name: 'Greeting', size: Size(220, 88))
+Widget greeting() => const Text('Welcome aboard');
+```
+
+Start the preview session from the package root.
+
+```sh
+dart run fwp watch
+```
+
+FWP starts a local server on `127.0.0.1` and opens Chrome. Select **Labels → greeting.dart → Greeting**, change the text in **Code**, save, and return to **Preview**. Keep the terminal open until you're done. Press `Ctrl+C` to stop the session.
+
+To display Material icons, set `uses-material-design: true` under `flutter` in your app's `pubspec.yaml`. If your project has no `web/` directory, Flutter may warn that the project is not configured for the web. Flutter uses a default entry page in debug mode. Wait for `FWP ready` in the terminal.
 
 ## Run the example
 
-From the repository root, run
+From the root of a [source checkout](https://github.com/bysensa/fwp), run
 
 ```sh
 cd example
@@ -12,43 +48,7 @@ flutter pub get
 dart run fwp watch
 ```
 
-FWP starts a local server on an available port on `127.0.0.1`, opens Chrome, and watches for changes. Keep the terminal open. Press `Ctrl+C` to stop the session.
-
-The [example](example/lib/previews.dart) has eight preview declarations that produce nine variants. Try toggling the bookmark on the boarding pass. Then select **Inputs → previews.dart → Quantity**, change the counter, and click **Reset widget**.
-
-## Use FWP in your Flutter package
-
-You need Flutter 3.47.0 or later with Dart 3.13.0 or later, Flutter web support, and Chrome. Use `dart` and `flutter` from the same SDK installation. To display Material icons, set `uses-material-design: true` under `flutter` in your app's `pubspec.yaml`.
-
-Add FWP to the existing `dev_dependencies` section of your `pubspec.yaml`. This example assumes that your app and FWP are in sibling directories.
-
-```yaml
-dev_dependencies:
-  fwp:
-    path: ../fwp
-```
-
-Declare previews under `lib/`. For example, add the following to `lib/buttons.dart` in an app that uses the `material_ui` package.
-
-```dart
-import 'package:flutter/widget_previews.dart';
-import 'package:material_ui/material_ui.dart';
-
-@Preview(group: 'Buttons', name: 'Primary', size: Size(240, 96))
-Widget primaryButton() => FilledButton(
-  onPressed: () {},
-  child: const Text('Continue'),
-);
-```
-
-From your app's package root, run
-
-```sh
-flutter pub get
-dart run fwp watch
-```
-
-If your project has no `web/` directory, Flutter may warn that the project is not configured for the web. Flutter uses a default entry page in debug mode. Wait for `FWP ready` in the terminal. You can run the example without adding the web platform to the project.
+The [example](https://github.com/bysensa/fwp/blob/main/example/lib/previews.dart) has eight preview declarations that produce nine variants. Try toggling the bookmark on the boarding pass. Then select **Inputs → previews.dart → Quantity**, change the counter, and click **Reset widget**.
 
 ## Workspace controls
 
@@ -141,9 +141,9 @@ For a manual check in Chrome, run the example, edit text in `example/lib/preview
 
 ## Build the Monaco editor bundle
 
-FWP ships with a local [Monaco Editor](https://github.com/microsoft/monaco-editor) bundle and its [license notices](lib/src/editor/assets/LICENSE.txt). Running `dart run fwp watch` requires neither Node.js nor a CDN connection.
+FWP ships with a local [Monaco Editor](https://github.com/microsoft/monaco-editor) bundle and its license notices. Running `dart run fwp watch` requires neither Node.js nor a CDN connection.
 
-Rebuild the bundle when you change the [editor sources](tool/editor/src/), the [build script](tool/editor/build.mjs), or the editor dependencies. Use Node.js 18 or later and npm. Start in the FWP repository root.
+Rebuild the bundle when you change the [editor sources](https://github.com/bysensa/fwp/tree/main/tool/editor/src), the [build script](https://github.com/bysensa/fwp/blob/main/tool/editor/build.mjs), or the editor dependencies. Use Node.js 18 or later and npm. The build tools are in the GitHub repository. Start in the repository root.
 
 ```sh
 cd tool/editor
@@ -151,7 +151,7 @@ npm ci --ignore-scripts
 npm run build
 ```
 
-The first command in the editor directory installs the versions pinned in [package-lock.json](tool/editor/package-lock.json). The build uses esbuild to bundle the editor and its web worker. It writes the following files to [lib/src/editor/assets/](lib/src/editor/assets/).
+The first command in the editor directory installs the versions pinned in [package-lock.json](https://github.com/bysensa/fwp/blob/main/tool/editor/package-lock.json). The build uses esbuild to bundle the editor and its web worker. It writes the following files to [lib/src/editor/assets/](https://github.com/bysensa/fwp/tree/main/lib/src/editor/assets).
 
 | File | Contents |
 | --- | --- |
@@ -162,3 +162,7 @@ The first command in the editor directory installs the versions pinned in [packa
 | `LICENSE.txt` | Monaco's license and third-party notices |
 
 To check the bundle, start the example from the repository root, switch to **Code**, and try completion and Go to Definition. Commit the updated assets with the corresponding source and dependency changes, including any changes to the lockfile. Leave `tool/editor/node_modules/` out of the commit.
+
+## License
+
+FWP is distributed under the [BSD 3-Clause License](https://opensource.org/license/bsd-3-clause). See `LICENSE` in the package root and [Monaco's license and third-party notices](https://github.com/bysensa/fwp/blob/main/lib/src/editor/assets/LICENSE.txt) in the editor bundle.

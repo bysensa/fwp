@@ -65,15 +65,17 @@ final class LspConnection {
       final byte = await _reader.readChunk(1);
       if (byte.isEmpty) throw StateError('Analysis server disconnected.');
       header.writeCharCode(byte.single);
-      if (header.length > 8192)
+      if (header.length > 8192) {
         throw const FormatException('Invalid LSP header.');
+      }
     }
     final size = RegExp(
       r'content-length:\s*(\d+)',
       caseSensitive: false,
     ).firstMatch(header.toString())?.group(1);
-    if (size == null)
+    if (size == null) {
       throw const FormatException('Missing LSP Content-Length.');
+    }
     final data = await _reader.readBytes(int.parse(size));
     return jsonDecode(utf8.decode(data)) as Map<String, dynamic>;
   }
@@ -103,11 +105,12 @@ final class LspConnection {
       final result = await onRequest?.call(method, params);
       if (!_disconnected) _send({'id': id, 'result': result});
     } catch (error) {
-      if (!_disconnected)
+      if (!_disconnected) {
         _send({
           'id': id,
           'error': {'code': -32603, 'message': '$error'},
         });
+      }
     }
   }
 

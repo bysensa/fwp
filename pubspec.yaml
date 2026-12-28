@@ -1,6 +1,23 @@
 name: fwp
-description: Live Flutter widget previews with a component browser and an embedded widget inspector.
+description: Live Flutter widget previews with hot reload, an embedded Flutter Inspector, and a Dart code editor powered by Monaco.
 version: 0.1.0
+repository: https://github.com/bysensa/fwp
+issue_tracker: https://github.com/bysensa/fwp/issues
+
+topics:
+  - widget-preview
+  - developer-tools
+  - devtools
+  - widgets
+  - ui
+
+screenshots:
+  - description: A boarding pass selected in the Flutter widget preview catalog.
+    path: screenshots/preview.png
+  - description: Flutter Inspector showing the widget tree and layout of a selected widget.
+    path: screenshots/inspector.png
+  - description: The Monaco editor showing Dart source and code completions for a preview.
+    path: screenshots/editor.png
 
 environment:
   sdk: ^3.13.0

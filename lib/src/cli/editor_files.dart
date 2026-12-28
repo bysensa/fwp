@@ -73,16 +73,18 @@ final class EditorFiles {
   bool _owned(Uri uri) {
     if (!_inside(uri, _lib) ||
         _dependencies.any((d) => _inside(uri, d)) ||
-        _libraries.any((d) => _inside(uri, d)))
+        _libraries.any((d) => _inside(uri, d))) {
       return false;
+    }
     for (
       var dir = File.fromUri(uri).parent;
       dir.uri != _root;
       dir = dir.parent
     ) {
       if (dir.parent.path == dir.path ||
-          File.fromUri(dir.uri.resolve('pubspec.yaml')).existsSync())
+          File.fromUri(dir.uri.resolve('pubspec.yaml')).existsSync()) {
         return false;
+      }
     }
     return true;
   }

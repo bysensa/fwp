@@ -35,8 +35,9 @@ class _PreviewCanvasState extends State<PreviewCanvas> {
 
   void _onScroll() {
     final active = _c.selected;
-    if (active == null || _c.mode != PreviewMode.all || !_scroll.hasClients)
+    if (active == null || _c.mode != PreviewMode.all || !_scroll.hasClients) {
       return;
+    }
     final start = _scroll.offset;
     final height = _scroll.position.viewportDimension;
     final entries = _c.filteredEntries;
